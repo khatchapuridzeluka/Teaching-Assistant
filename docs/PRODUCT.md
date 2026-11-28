@@ -110,6 +110,8 @@ Agents work in the background; the UI is where the teacher reviews and decides. 
 
 Previously graded homework exists (Claude-drafted, teacher-corrected). Use it as the eval set: "the agent agrees with the teacher's final grade X% of the time" is the key number.
 
+First result (2026-11-26, 14 approved reports, Opus 5.5): the AI score was within ±5 points of the teacher's final score in 100% of them (2.1 points average difference out of 100, no bias), and the teacher kept 78% of the AI's mistakes unchanged, edited 17% and rejected 5%. The full table and its caveats are in the README under "Evaluation results"; the Evaluation page shows the live numbers.
+
 ## Technical choices
 
 - **Agent framework:** Microsoft Agent Framework (`Microsoft.Agents.AI`) rather than Semantic Kernel, which is in maintenance mode since Agent Framework 1.0 (April 2026).
