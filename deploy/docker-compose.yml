@@ -18,6 +18,7 @@ x-api: &api
     Google__TokenStoreFolder: /data/google
     GitHub__Token: ${GITHUB_TOKEN:-}
     Storage__Root: /data/files
+    Jobs__MaxConcurrent: 8
     Serilog__MinimumLevel__Override__Microsoft.EntityFrameworkCore.Database.Command: Warning
 
 services:
