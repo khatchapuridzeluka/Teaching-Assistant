@@ -125,7 +125,7 @@ public class AgentRunServiceTests
 
         Assert.Equal("what courses do I have?", Assert.Single(_model.History!).Text);
         Assert.Contains("(course id course-1, assignment id assignment-4)", _model.System);
-        Assert.Equal(7, _model.Tools!.Count);
+        Assert.Equal(8, _model.Tools!.Count);
         Assert.Same(_tools, _model.Tools[0]);
         Assert.Same(_studentTools, _model.Tools[1]);
     }
