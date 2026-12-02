@@ -600,6 +600,9 @@ function DraftDetail({
                 styleOutput={grading.styleOutput}
                 pmdFindings={grading.pmdFindings}
                 pmdOutput={grading.pmdOutput}
+                testsPassed={grading.testsPassed}
+                testsTotal={grading.testsTotal}
+                testOutput={grading.testOutput}
               />
               <details className="text-xs">
                 <summary className="cursor-pointer font-semibold text-ink-muted hover:text-ink">

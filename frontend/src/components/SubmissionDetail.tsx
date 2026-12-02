@@ -337,6 +337,9 @@ export function SubmissionDetail({
                         styleOutput={review.styleOutput}
                         pmdFindings={review.pmdFindings}
                         pmdOutput={review.pmdOutput}
+                        testsPassed={review.testsPassed}
+                        testsTotal={review.testsTotal}
+                        testOutput={review.testOutput}
                       />
                     </div>
                     <div className="border-t border-paper-dark px-5 py-2 font-mono text-[10.5px] text-ink-faint">

@@ -4615,6 +4615,11 @@ export interface components {
             /** Format: int32 */
             pmdFindings?: number | null;
             pmdOutput?: string | null;
+            /** Format: int32 */
+            testsPassed?: number | null;
+            /** Format: int32 */
+            testsTotal?: number | null;
+            testOutput?: string | null;
             discardReason?: components["schemas"]["DiscardReason"];
             discardNote?: string | null;
         };

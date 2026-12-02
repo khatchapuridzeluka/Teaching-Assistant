@@ -104,6 +104,15 @@ public class AiGrading
     /// <summary>PMD's findings, one per line, or why it did not finish.</summary>
     public string? PmdOutput { get; private set; }
 
+    /// <summary>How many of the approved test cases passed; null when the tests did not run for this grading.</summary>
+    public int? TestsPassed { get; private set; }
+
+    /// <summary>How many approved test cases there were; null when the assignment had no approved tests.</summary>
+    public int? TestsTotal { get; private set; }
+
+    /// <summary>Each case that did not pass, with its title and message, one per line, or why the tests did not run.</summary>
+    public string? TestOutput { get; private set; }
+
     public IReadOnlyList<GradingMistake> Mistakes => _mistakes;
 
     public IReadOnlyList<GradingStrength> Strengths => _strengths;
@@ -118,6 +127,13 @@ public class AiGrading
         StyleOutput = string.IsNullOrEmpty(styleOutput) ? null : styleOutput;
         PmdFindings = pmdFindings;
         PmdOutput = string.IsNullOrEmpty(pmdOutput) ? null : pmdOutput;
+    }
+
+    public void RecordTests(int? passed, int total, string output)
+    {
+        TestsPassed = passed;
+        TestsTotal = total;
+        TestOutput = string.IsNullOrEmpty(output) ? null : output;
     }
 
     public void Discard(DateTimeOffset at, DiscardReason? reason = null, string? note = null)

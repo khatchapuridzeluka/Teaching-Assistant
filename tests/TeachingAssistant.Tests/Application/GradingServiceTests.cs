@@ -297,7 +297,11 @@ public class GradingServiceTests
         Assert.Contains("T1 Add [R1]: passed\nT2 Format [R2]: FAILED\n  Steps: add(5); add(7); asText()\n  Expected: \"[5, 7]\"\n  Result: asText()", section);
         Assert.DoesNotContain(StudentName, section);
         Assert.Equal("Grade this submission against the instructions.", texts[^1]);
-        Assert.Contains("Tests: version 1, 1 of 2 passed", Assert.Single(_gradings.Saved).SentFiles);
+        var saved = Assert.Single(_gradings.Saved);
+        Assert.Contains("Tests: version 1, 1 of 2 passed", saved.SentFiles);
+        Assert.Equal(1, saved.TestsPassed);
+        Assert.Equal(2, saved.TestsTotal);
+        Assert.Equal("T2 Format: failed: asText() ==> expected: <[5, 7]> but was: < [ 5 , 7 ] >", saved.TestOutput);
         Assert.Single(_testRuns.All);
     }
 
@@ -312,7 +316,10 @@ public class GradingServiceTests
         await Service().GradeVersionAsync(versionId, TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(_model.Parts!.OfType<TextPart>(), p => p.Text.Contains("<automated_tests>"));
-        Assert.Contains("Tests: version 1 not used (the adapter did not fit this submission)", Assert.Single(_gradings.Saved).SentFiles);
+        var saved = Assert.Single(_gradings.Saved);
+        Assert.Contains("Tests: version 1 not used (the adapter did not fit this submission)", saved.SentFiles);
+        Assert.Null(saved.TestsPassed);
+        Assert.Equal("The tests were not used: the adapter did not fit this submission.", saved.TestOutput);
     }
 
     [Fact]
@@ -326,7 +333,11 @@ public class GradingServiceTests
         await Service().GradeVersionAsync(versionId, TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(_model.Parts!.OfType<TextPart>(), p => p.Text.Contains("<automated_tests>"));
-        Assert.DoesNotContain(Assert.Single(_gradings.Saved).SentFiles, s => s.StartsWith("Tests:"));
+        var saved = Assert.Single(_gradings.Saved);
+        Assert.DoesNotContain(saved.SentFiles, s => s.StartsWith("Tests:"));
+        Assert.Null(saved.TestsPassed);
+        Assert.Null(saved.TestsTotal);
+        Assert.Null(saved.TestOutput);
     }
 
     [Fact]

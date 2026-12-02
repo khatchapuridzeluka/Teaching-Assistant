@@ -275,6 +275,12 @@ public class GradingService : IGradingService
             _timeProvider.GetUtcNow(),
             read.Strengths.Select(s => new GradingStrength(s.File, s.StartLine, s.EndLine, s.Category, s.Message)));
         grading.RecordBuild(build.Status, build.Output, build.StyleFindings, build.StyleOutput, build.PmdFindings, build.PmdOutput);
+        if (run.Tests is { } tests)
+        {
+            var (passed, output) = TestRunner.Summary(tests);
+            grading.RecordTests(passed, tests.Cases.Count, output);
+        }
+
         return grading;
     }
 
@@ -313,6 +319,7 @@ public class GradingService : IGradingService
         public required InstructionsVersion Instructions { get; init; }
         public required Prompt Prompt { get; init; }
         public required BuildCheckOutcome Build { get; init; }
+        public GradingTests? Tests { get; init; }
         public required LanguageModelReply Reply { get; init; }
         public required ReadReply Read { get; init; }
     }
@@ -343,7 +350,8 @@ public class GradingService : IGradingService
         }
 
         _callContext.Describe(submission.CourseId, submission.AssignmentId, versionId);
-        if (await _testRunner.RunForGradingAsync(submission, versionId, cancellationToken) is { } tests)
+        var tests = await _testRunner.RunForGradingAsync(submission, versionId, cancellationToken);
+        if (tests is not null)
         {
             if (TestRunner.GradingSection(tests) is { } section)
             {
@@ -361,7 +369,7 @@ public class GradingService : IGradingService
             SystemPromptFor(principles, guidance?.Text, rules, notes), prompt.Parts, GradingOutput.Schema,
             cancellationToken: cancellationToken);
         var read = GradingOutput.Read(reply.Text, prompt.CodeLines);
-        return new GradingRun { Instructions = instructions, Prompt = prompt, Build = build, Reply = reply, Read = read };
+        return new GradingRun { Instructions = instructions, Prompt = prompt, Build = build, Tests = tests, Reply = reply, Read = read };
     }
 
     private async Task<Prepared?> PrepareAsync(Guid versionId, CancellationToken cancellationToken)

@@ -147,6 +147,9 @@ public class GradingDraftService : IGradingDraftService
         StyleOutput = g.StyleOutput,
         PmdFindings = g.PmdFindings,
         PmdOutput = g.PmdOutput,
+        TestsPassed = g.TestsPassed,
+        TestsTotal = g.TestsTotal,
+        TestOutput = g.TestOutput,
         DiscardReason = g.DiscardReason,
         DiscardNote = g.DiscardNote,
     };

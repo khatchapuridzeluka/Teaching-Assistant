@@ -163,6 +163,35 @@ public partial class TestRunner
         return section.Append("</automated_tests>").ToString();
     }
 
+    internal static (int? Passed, string Output) Summary(GradingTests tests)
+    {
+        if (tests.Status != TestRunStatus.Completed)
+        {
+            return (null, tests.Status == TestRunStatus.StudentCompileFailed
+                ? "The tests did not run: the code does not compile."
+                : "The tests were not used: the adapter did not fit this submission.");
+        }
+
+        var results = tests.Results.ToDictionary(r => r.CaseId, StringComparer.OrdinalIgnoreCase);
+        var passed = 0;
+        var lines = new List<string>();
+        foreach (var testCase in tests.Cases)
+        {
+            var result = results.GetValueOrDefault(testCase.Id);
+            var outcome = result?.Outcome ?? TestOutcome.Missing;
+            if (outcome == TestOutcome.Passed)
+            {
+                passed++;
+                continue;
+            }
+
+            var message = string.IsNullOrWhiteSpace(result?.Message) ? "" : ": " + result.Message.ReplaceLineEndings(" ").Trim();
+            lines.Add($"{testCase.Id} {testCase.Title}: {ShortOutcome(outcome)}{message}");
+        }
+
+        return (passed, string.Join("\n", lines));
+    }
+
     internal static string SentLabel(GradingTests tests)
     {
         return tests.Status switch
@@ -171,6 +200,16 @@ public partial class TestRunner
                 $"Tests: version {tests.TestSetVersion}, {tests.Results.Count(r => r.Outcome == TestOutcome.Passed)} of {tests.Cases.Count} passed",
             TestRunStatus.StudentCompileFailed => $"Tests: version {tests.TestSetVersion} not run (the code does not compile)",
             _ => $"Tests: version {tests.TestSetVersion} not used (the adapter did not fit this submission)",
+        };
+    }
+
+    private static string ShortOutcome(TestOutcome outcome)
+    {
+        return outcome switch
+        {
+            TestOutcome.Failed => "failed",
+            TestOutcome.NotImplemented => "not implemented",
+            _ => "did not run",
         };
     }
 

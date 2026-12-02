@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CircleAlert, CircleCheck, CircleSlash, Clock, Hammer, ListChecks } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleSlash, Clock, FlaskConical, Hammer, ListChecks } from "lucide-react";
 import type { components } from "../api/schema";
 import { Chip, type ChipTone } from "./ui";
 
@@ -14,8 +14,9 @@ const shown: Record<BuildStatus, { tone: ChipTone; label: string; icon: ReactNod
 };
 
 /**
- * What the checks before grading found, from the grading's build and Checkstyle fields: the compile result, then
- * Checkstyle's findings. Their messages open below. Gradings made before the checks existed have no status.
+ * What the checks before grading found, from the grading's build, Checkstyle, PMD and test fields: the compile result,
+ * then Checkstyle's and PMD's findings, then the approved tests. Their messages open below. Gradings made before a check
+ * existed have no value for it.
  */
 export function BuildCheck({
   status,
@@ -24,6 +25,9 @@ export function BuildCheck({
   styleOutput,
   pmdFindings,
   pmdOutput,
+  testsPassed,
+  testsTotal,
+  testOutput,
 }: {
   status?: BuildStatus | null;
   output?: string | null;
@@ -31,14 +35,25 @@ export function BuildCheck({
   styleOutput?: string | null;
   pmdFindings?: number | null;
   pmdOutput?: string | null;
+  testsPassed?: number | null;
+  testsTotal?: number | null;
+  testOutput?: string | null;
 }) {
+  const tests =
+    testsTotal !== null && testsTotal !== undefined ? (
+      <TestsLine passed={testsPassed} total={testsTotal} output={testOutput} />
+    ) : null;
+
   if (!status) {
     return (
-      <div className="flex items-center gap-2 text-[11px] text-ink-muted">
-        <Chip tone="muted" icon={<Hammer />}>
-          Not compiled
-        </Chip>
-        <span>graded before the compile check existed: read from the code only</span>
+      <div className="flex flex-col gap-1.5">
+        <div className="flex items-center gap-2 text-[11px] text-ink-muted">
+          <Chip tone="muted" icon={<Hammer />}>
+            Not compiled
+          </Chip>
+          <span>graded before the compile check existed: read from the code only</span>
+        </div>
+        {tests}
       </div>
     );
   }
@@ -79,7 +94,34 @@ export function BuildCheck({
           output={pmdOutput}
         />
       )}
+      {tests}
     </div>
+  );
+}
+
+/** The approved test cases' result: all passed, N of M passed (the cases that did not pass folded below), or not run. */
+function TestsLine({ passed, total, output }: { passed?: number | null; total: number; output?: string | null }) {
+  const text = output?.trim() ?? "";
+  const ran = passed !== null && passed !== undefined;
+  const allPassed = ran && passed === total;
+
+  return (
+    <Folded
+      open={false}
+      text={text}
+      summary={
+        <>
+          <Chip tone={!ran ? "muted" : allPassed ? "success" : "warn"} icon={<FlaskConical />}>
+            {!ran ? "Tests not run" : allPassed ? `Tests: all ${total} passed` : `Tests: ${passed} of ${total} passed`}
+          </Chip>
+          <span>
+            {ran
+              ? "the teacher's approved test cases, run in the sandbox; the grader decides what costs points"
+              : "the approved test cases could not run on this submission"}
+          </span>
+        </>
+      }
+    />
   );
 }
 

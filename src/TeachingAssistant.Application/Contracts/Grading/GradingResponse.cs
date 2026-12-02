@@ -24,6 +24,9 @@ public record GradingResponse
     public string? StyleOutput { get; init; }
     public int? PmdFindings { get; init; }
     public string? PmdOutput { get; init; }
+    public int? TestsPassed { get; init; }
+    public int? TestsTotal { get; init; }
+    public string? TestOutput { get; init; }
     public DiscardReason? DiscardReason { get; init; }
     public string? DiscardNote { get; init; }
 }

@@ -123,6 +123,9 @@ export function TriedGrading({ tried, draftScore, onClose }: { tried: GradingRes
           styleOutput={tried.styleOutput}
           pmdFindings={tried.pmdFindings}
           pmdOutput={tried.pmdOutput}
+          testsPassed={tried.testsPassed}
+          testsTotal={tried.testsTotal}
+          testOutput={tried.testOutput}
         />
       </div>
     </div>
