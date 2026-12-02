@@ -26,7 +26,8 @@ public class AgentRunServiceTests
         var analysisTools = new StudentAnalysisTools(null!, null!, _runContext, TimeProvider.System);
         var testTools = new TestTools(null!, null!, null!, null!, null!, _runContext, TimeProvider.System);
         var resultTools = new ResultTools(null!, null!, null!, _runContext);
-        return new AgentRunService(_chats, _jobs, _jobs, _model, _tools, _studentTools, agentTools, gradingTools, analysisTools, testTools, resultTools,
+        var lookupTools = new LookupTools(null!, null!, null!, null!, null!, null!, null!, null!, null!, _runContext);
+        return new AgentRunService(_chats, _jobs, _jobs, _model, _tools, _studentTools, agentTools, gradingTools, analysisTools, testTools, resultTools, lookupTools,
             _runContext, new ModelCallContext(), TimeProvider.System);
     }
 

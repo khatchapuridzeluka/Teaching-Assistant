@@ -141,6 +141,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<StudentAnalysisTools>();
         services.AddScoped<TestTools>();
         services.AddScoped<ResultTools>();
+        services.AddScoped<LookupTools>();
         services.AddScoped<AgentRunContext>();
         services.AddScoped<JobReporter>();
         services.AddScoped<IAgentRunWaker, AgentRunWaker>();

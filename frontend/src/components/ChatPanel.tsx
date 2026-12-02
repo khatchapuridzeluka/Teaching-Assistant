@@ -39,6 +39,11 @@ const toolLabels: Record<string, string> = {
   analyze_common_mistakes: "Started the Common mistakes analysis",
   analyze_student: "Analyzed the student",
   export_grading_pdf: "Prepared the PDF report",
+  get_instructions: "Read the assignment's instructions",
+  get_submission_code: "Read the student's code",
+  get_review_queue: "Checked what is waiting for review",
+  get_gradebook: "Read the gradebook",
+  get_grading_guidance: "Read your grading rules",
   wait_for_jobs: "Waiting for the background work",
 };
 

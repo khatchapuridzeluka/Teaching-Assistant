@@ -28,6 +28,7 @@ public class AgentRunService : IAgentRunService
     private readonly StudentAnalysisTools _analysisTools;
     private readonly TestTools _testTools;
     private readonly ResultTools _resultTools;
+    private readonly LookupTools _lookupTools;
     private readonly AgentRunContext _runContext;
     private readonly ModelCallContext _callContext;
     private readonly TimeProvider _timeProvider;
@@ -44,6 +45,7 @@ public class AgentRunService : IAgentRunService
         StudentAnalysisTools analysisTools,
         TestTools testTools,
         ResultTools resultTools,
+        LookupTools lookupTools,
         AgentRunContext runContext,
         ModelCallContext callContext,
         TimeProvider timeProvider)
@@ -59,6 +61,7 @@ public class AgentRunService : IAgentRunService
         _analysisTools = analysisTools;
         _testTools = testTools;
         _resultTools = resultTools;
+        _lookupTools = lookupTools;
         _runContext = runContext;
         _callContext = callContext;
         _timeProvider = timeProvider;
@@ -163,7 +166,7 @@ public class AgentRunService : IAgentRunService
                 ShouldStop = () => _runContext.StopRequested,
             };
             var reply = await _languageModel.RunAgentAsync(
-                system, history, [_classroomTools, _studentTools, _gradingTools, _analysisTools, _testTools, _resultTools, _agentTools], hooks, cancellationToken);
+                system, history, [_classroomTools, _studentTools, _gradingTools, _analysisTools, _testTools, _resultTools, _lookupTools, _agentTools], hooks, cancellationToken);
             Finish(run, reply);
         }
         catch (OperationCanceledException)
