@@ -302,6 +302,18 @@ namespace TeachingAssistant.Infrastructure.Persistence.Migrations
                         .HasColumnType("text")
                         .HasColumnName("style_output");
 
+                    b.Property<string>("TestOutput")
+                        .HasColumnType("text")
+                        .HasColumnName("test_output");
+
+                    b.Property<int?>("TestsPassed")
+                        .HasColumnType("integer")
+                        .HasColumnName("tests_passed");
+
+                    b.Property<int?>("TestsTotal")
+                        .HasColumnType("integer")
+                        .HasColumnName("tests_total");
+
                     b.Property<Guid>("VersionId")
                         .HasColumnType("uuid")
                         .HasColumnName("version_id");
