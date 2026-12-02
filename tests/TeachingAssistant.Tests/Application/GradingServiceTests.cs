@@ -39,7 +39,7 @@ public class GradingServiceTests
             _callContext, TimeProvider.System);
 
     [Fact]
-    public void TheSystemPrompt_SendsTheAssignmentsActiveNotes_AsALastBlock_AfterTheCachedRules()
+    public async Task TheSystemPrompt_SendsTheAssignmentsActiveNotes_AsALastBlock_AfterTheCachedRules()
     {
         _principles.Add(1, "First", "Follow the points in the instructions.");
         _rules.Add(1, "Names", "Names fixed by the instructions cost 3 points.");
@@ -47,10 +47,11 @@ public class GradingServiceTests
         _notes.Add("a-1", 2, "Gone", "A deleted note.").Delete(DateTimeOffset.UtcNow);
         _notes.Add("a-2", 1, "Lists", "Use an ArrayList, not an array.");
 
-        var first = GradingService.SystemPromptFor(_principles.GetActiveAsync().Result, null, _rules.GetActiveAsync().Result,
-            _notes.GetActiveAsync("a-1").Result);
-        var second = GradingService.SystemPromptFor(_principles.GetActiveAsync().Result, null, _rules.GetActiveAsync().Result,
-            _notes.GetActiveAsync("a-2").Result);
+        var principles = await _principles.GetActiveAsync(TestContext.Current.CancellationToken);
+        var rules = await _rules.GetActiveAsync(TestContext.Current.CancellationToken);
+
+        var first = GradingService.SystemPromptFor(principles, null, rules, await _notes.GetActiveAsync("a-1", TestContext.Current.CancellationToken));
+        var second = GradingService.SystemPromptFor(principles, null, rules, await _notes.GetActiveAsync("a-2", TestContext.Current.CancellationToken));
 
         Assert.Equal(2, first.Count);
         Assert.True(first[0].CacheAfter);
@@ -65,22 +66,27 @@ public class GradingServiceTests
     }
 
     [Fact]
-    public void TheSystemPrompt_WithoutNotes_IsOneCachedBlock()
+    public async Task TheSystemPrompt_WithoutNotes_IsOneCachedBlock()
     {
-        var system = GradingService.SystemPromptFor(_principles.GetActiveAsync().Result, null, _rules.GetActiveAsync().Result, []);
+        var principles = await _principles.GetActiveAsync(TestContext.Current.CancellationToken);
+        var rules = await _rules.GetActiveAsync(TestContext.Current.CancellationToken);
+
+        var system = GradingService.SystemPromptFor(principles, null, rules, []);
 
         Assert.True(Assert.Single(system).CacheAfter);
     }
 
     [Fact]
-    public void TheSystemPrompt_PutsTheCourseGuidanceBetweenThePrinciplesAndTheRules()
+    public async Task TheSystemPrompt_PutsTheCourseGuidanceBetweenThePrinciplesAndTheRules()
     {
         _principles.Add(1, "First", "Follow the points in the instructions.");
 
         _rules.Add(1, "Names", "Names fixed by the instructions cost 3 points.");
-        var system = GradingService.SystemPromptFor(_principles.GetActiveAsync().Result, "  Second-year students; be firm about names.  ",
-            _rules.GetActiveAsync().Result).Single().Text;
-        var without = GradingService.SystemPromptFor(_principles.GetActiveAsync().Result, null, _rules.GetActiveAsync().Result).Single().Text;
+        var principles = await _principles.GetActiveAsync(TestContext.Current.CancellationToken);
+        var rules = await _rules.GetActiveAsync(TestContext.Current.CancellationToken);
+
+        var system = GradingService.SystemPromptFor(principles, "  Second-year students; be firm about names.  ", rules).Single().Text;
+        var without = GradingService.SystemPromptFor(principles, null, rules).Single().Text;
 
         Assert.Contains("- Follow the points in the instructions.\n\nCourse guidance (", system);
         Assert.Contains("):\nSecond-year students; be firm about names.\n\nGrading policy", system);
@@ -88,7 +94,7 @@ public class GradingServiceTests
     }
 
     [Fact]
-    public void TheSystemPrompt_ListsTheActivePrinciplesInOrder_ThenTheRules()
+    public async Task TheSystemPrompt_ListsTheActivePrinciplesInOrder_ThenTheRules()
     {
         _principles.Add(2, "Second", "Judge by reading the code.");
         _principles.Add(1, "First", "Follow the points in the instructions.");
@@ -98,8 +104,11 @@ public class GradingServiceTests
         _rules.Add(1, "First rule", "Names fixed by the instructions cost 3 points.");
         _rules.Add(3, "Gone rule", "A deleted rule.").Delete(DateTimeOffset.UtcNow);
 
-        var system = GradingService.SystemPromptFor(_principles.GetActiveAsync().Result, null, _rules.GetActiveAsync().Result).Single().Text;
-        var noRules = GradingService.SystemPromptFor(_principles.GetActiveAsync().Result, null, []).Single().Text;
+        var principles = await _principles.GetActiveAsync(TestContext.Current.CancellationToken);
+        var rules = await _rules.GetActiveAsync(TestContext.Current.CancellationToken);
+
+        var system = GradingService.SystemPromptFor(principles, null, rules).Single().Text;
+        var noRules = GradingService.SystemPromptFor(principles, null, []).Single().Text;
 
         Assert.Contains("How to grade:\n- Follow the points in the instructions.\n- Judge by reading the code.\n\nGrading policy", system);
         Assert.EndsWith("):\n- Names fixed by the instructions cost 3 points.\n- Comments cost nothing.", system);
