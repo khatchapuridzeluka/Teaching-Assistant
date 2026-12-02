@@ -162,4 +162,23 @@ public class GradingController : ControllerBase
 
         return Ok(grading);
     }
+
+    /// <summary>
+    /// Changes why a discarded draft was discarded (reason and optional note, which is kept when left out), for example to Not needed after a test.
+    /// </summary>
+    /// <response code="200">The discarded grading with its new reason</response>
+    /// <response code="400">The draft is not discarded or was set aside automatically, the reason is Superseded, or the note is too long</response>
+    /// <response code="404">No grading with this ID</response>
+    [HttpPut("gradings/{gradingId:guid}/discard")]
+    public async Task<ActionResult<GradingResponse>> ChangeDiscardReasonAsync(
+        Guid gradingId, [FromBody] DiscardGradingRequest request, CancellationToken cancellationToken)
+    {
+        var grading = await _draftService.ChangeDiscardReasonAsync(gradingId, request, cancellationToken);
+        if (grading is null)
+        {
+            return NotFound();
+        }
+
+        return Ok(grading);
+    }
 }

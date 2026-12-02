@@ -713,6 +713,18 @@ export const useDiscardGrading = () => {
   });
 };
 
+export const useChangeDiscardReason = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ gradingId, reason }: { gradingId: string; reason: DiscardReason }) =>
+      unwrap(api.PUT("/gradings/{gradingId}/discard", { params: { path: { gradingId } }, body: { reason } })),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey.includes("gradings") });
+      void queryClient.invalidateQueries({ queryKey: ["evaluation"] });
+    },
+  });
+};
+
 export const useStoredFileBlob = (fileId: string) =>
   useQuery({
     queryKey: ["stored-files", fileId],

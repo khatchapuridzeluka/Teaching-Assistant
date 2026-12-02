@@ -14,10 +14,10 @@ import {
   YAxis,
 } from "recharts";
 import { ArrowRight, FlaskConical, Gauge, ListChecks, Scale, Target, ThumbsUp, Trash2 } from "lucide-react";
-import type { DiscardedRow, Evaluation, EvaluationRow, ModelComparison } from "../api/client";
-import { useCourses, useEvaluation, useModelComparison, useStartEvaluationRun } from "../api/hooks";
+import type { DiscardReason, DiscardedRow, Evaluation, EvaluationRow, ModelComparison } from "../api/client";
+import { useChangeDiscardReason, useCourses, useEvaluation, useModelComparison, useStartEvaluationRun } from "../api/hooks";
 import { CourseName } from "../components/Layout";
-import { discardReasonLabel } from "../components/DiscardDraftButton";
+import { discardReasonLabel, discardReasons } from "../components/DiscardDraftButton";
 import { categoryLabels } from "../components/StudentMistakes";
 import { Button, Card, CardHeader, Chip, EmptyState, ErrorPanel, Meter, Modal, PageHeader, Segmented, SkeletonPage, Stat, StatStrip } from "../components/ui";
 import { formatDate } from "../format";
@@ -644,8 +644,9 @@ function Disagreements({ rows, tolerance, model }: { rows: EvaluationRow[]; tole
 function DiscardedCard({ data }: { data: Evaluation }) {
   const { discards } = data;
   const [showAutomatic, setShowAutomatic] = useState(false);
-  const automatic = discards.rows.filter((r) => r.reason === "Superseded").length;
-  const shown = showAutomatic ? discards.rows : discards.rows.filter((r) => r.reason !== "Superseded");
+  const setAside = (r: DiscardedRow) => r.reason === "Superseded" || r.reason === "NotNeeded";
+  const automatic = discards.rows.filter(setAside).length;
+  const shown = showAutomatic ? discards.rows : discards.rows.filter((r) => !setAside(r));
 
   return (
     <Card className="overflow-hidden">
@@ -656,7 +657,7 @@ function DiscardedCard({ data }: { data: Evaluation }) {
         actions={
           automatic > 0 && (
             <button type="button" className="text-xs font-semibold text-accent hover:underline" onClick={() => setShowAutomatic(!showAutomatic)}>
-              {showAutomatic ? "Hide the ones set aside automatically" : `Also show ${automatic} set aside automatically`}
+              {showAutomatic ? "Hide the not-needed and automatic ones" : `Also show ${automatic} not needed or set aside automatically`}
             </button>
           )
         }
@@ -673,7 +674,7 @@ function DiscardedCard({ data }: { data: Evaluation }) {
             ))}
           </div>
           {shown.length === 0 ? (
-            <p className="px-[18px] py-6 text-xs text-ink-muted">Only drafts set aside automatically; none discarded by you.</p>
+            <p className="px-[18px] py-6 text-xs text-ink-muted">Only drafts marked not needed or set aside automatically.</p>
           ) : (
             <div className="mt-2 overflow-x-auto">
               <table className="w-full text-sm">
@@ -703,6 +704,8 @@ function DiscardedCard({ data }: { data: Evaluation }) {
 }
 
 function DiscardedLine({ row }: { row: DiscardedRow }) {
+  const change = useChangeDiscardReason();
+
   return (
     <tr className="border-b border-line last:border-b-0 align-top">
       <td className="px-[18px] py-2 font-semibold">{row.studentName}</td>
@@ -728,7 +731,31 @@ function DiscardedLine({ row }: { row: DiscardedRow }) {
         )}
       </td>
       <td className="max-w-[360px] px-3 py-2">
-        <Chip tone={row.reason === "PoorGrading" ? "danger" : "muted"}>{row.reason ? discardReasonLabel[row.reason] : "No reason recorded"}</Chip>
+        {row.reason === "Superseded" ? (
+          <Chip tone="muted">{discardReasonLabel.Superseded}</Chip>
+        ) : (
+          <select
+            aria-label="Why it was discarded"
+            className={`rounded-md border border-line bg-paper px-2 py-1 text-xs font-semibold ${row.reason === "PoorGrading" ? "text-danger" : "text-ink-soft"}`}
+            value={row.reason ?? ""}
+            disabled={change.isPending}
+            onChange={(e) => {
+              change.mutate({ gradingId: row.gradingId, reason: e.target.value as DiscardReason });
+            }}
+          >
+            {!row.reason && (
+              <option value="" disabled>
+                No reason recorded
+              </option>
+            )}
+            {discardReasons.map((r) => (
+              <option key={r.value} value={r.value}>
+                {r.label}
+              </option>
+            ))}
+          </select>
+        )}
+        {change.isError && <div className="mt-1 text-xs text-danger">{change.error.message}</div>}
         {row.note && <div className="mt-1 text-xs text-ink-muted">{row.note}</div>}
         {row.reportStatus === "Approved" && <div className="mt-1 text-[11px] text-ink-muted">Its report had been approved.</div>}
       </td>

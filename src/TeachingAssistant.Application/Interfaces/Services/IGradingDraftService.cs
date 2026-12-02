@@ -13,4 +13,7 @@ public interface IGradingDraftService
 
     /// <summary>Discards a draft with the teacher's reason (none for older callers); null when there is no such draft.</summary>
     Task<GradingResponse?> DiscardAsync(Guid gradingId, DiscardGradingRequest? request = null, CancellationToken cancellationToken = default);
+
+    /// <summary>Changes why a discarded draft was discarded; a null note keeps the current one. Null when there is no such draft.</summary>
+    Task<GradingResponse?> ChangeDiscardReasonAsync(Guid gradingId, DiscardGradingRequest request, CancellationToken cancellationToken = default);
 }

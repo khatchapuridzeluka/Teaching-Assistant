@@ -148,4 +148,18 @@ public class AiGrading
         DiscardReason = reason;
         DiscardNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
     }
+
+    public void ChangeDiscardReason(DiscardReason reason, string? note)
+    {
+        if (Status != GradingStatus.Discarded)
+        {
+            return;
+        }
+
+        DiscardReason = reason;
+        if (note is not null)
+        {
+            DiscardNote = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        }
+    }
 }

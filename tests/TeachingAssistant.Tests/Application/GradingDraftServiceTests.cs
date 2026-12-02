@@ -55,6 +55,42 @@ public class GradingDraftServiceTests
     }
 
     [Fact]
+    public async Task ChangeDiscardReason_ChangesTheReason_AndKeepsTheNoteWhenLeftOut()
+    {
+        var grading = Grade(Guid.NewGuid(), 70, Start);
+        await Service().DiscardAsync(grading.Id, new DiscardGradingRequest { Reason = DiscardReason.PoorGrading, Note = "Wrong task 2." },
+            TestContext.Current.CancellationToken);
+
+        var changed = await Service().ChangeDiscardReasonAsync(grading.Id, new DiscardGradingRequest { Reason = DiscardReason.NotNeeded },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(GradingStatus.Discarded, changed!.Status);
+        Assert.Equal(DiscardReason.NotNeeded, changed.DiscardReason);
+        Assert.Equal("Wrong task 2.", changed.DiscardNote);
+    }
+
+    [Fact]
+    public async Task ChangeDiscardReason_RefusesADraft_AnAutomaticDiscard_AndSupersededAsTheNewReason()
+    {
+        var draft = Grade(Guid.NewGuid(), 70, Start);
+        var automatic = Grade(Guid.NewGuid(), 80, Start);
+        automatic.Discard(Start, DiscardReason.Superseded);
+        var discarded = Grade(Guid.NewGuid(), 90, Start);
+        discarded.Discard(Start, DiscardReason.PoorGrading);
+
+        await Assert.ThrowsAsync<InvalidRequestException>(() => Service().ChangeDiscardReasonAsync(draft.Id,
+            new DiscardGradingRequest { Reason = DiscardReason.NotNeeded }, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidRequestException>(() => Service().ChangeDiscardReasonAsync(automatic.Id,
+            new DiscardGradingRequest { Reason = DiscardReason.NotNeeded }, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<InvalidRequestException>(() => Service().ChangeDiscardReasonAsync(discarded.Id,
+            new DiscardGradingRequest { Reason = DiscardReason.Superseded }, TestContext.Current.CancellationToken));
+        Assert.Equal(GradingStatus.Draft, draft.Status);
+        Assert.Equal(DiscardReason.PoorGrading, discarded.DiscardReason);
+        Assert.Null(await Service().ChangeDiscardReasonAsync(Guid.NewGuid(),
+            new DiscardGradingRequest { Reason = DiscardReason.NotNeeded }, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public async Task Current_IsNull_BeforeTheFirstGrading()
     {
         Assert.Null(await Service().GetCurrentAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));

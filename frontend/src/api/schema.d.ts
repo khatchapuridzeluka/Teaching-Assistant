@@ -1924,7 +1924,49 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put?: never;
+        /** Changes why a discarded draft was discarded (reason and optional note, which is kept when left out), for example to Not needed after a test. */
+        put: {
+            parameters: {
+                query?: never;
+                header?: never;
+                path: {
+                    gradingId: string;
+                };
+                cookie?: never;
+            };
+            requestBody: {
+                content: {
+                    "application/json": components["schemas"]["DiscardGradingRequest"];
+                    "text/json": components["schemas"]["DiscardGradingRequest"];
+                    "application/*+json": components["schemas"]["DiscardGradingRequest"];
+                };
+            };
+            responses: {
+                /** @description The discarded grading with its new reason */
+                200: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content: {
+                        "application/json": components["schemas"]["GradingResponse"];
+                    };
+                };
+                /** @description The draft is not discarded or was set aside automatically, the reason is Superseded, or the note is too long */
+                400: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+                /** @description No grading with this ID */
+                404: {
+                    headers: {
+                        [name: string]: unknown;
+                    };
+                    content?: never;
+                };
+            };
+        };
         /** Discards a draft with why (optional body: reason and note); it stays in the version's history and is no longer its current draft. */
         post: {
             parameters: {

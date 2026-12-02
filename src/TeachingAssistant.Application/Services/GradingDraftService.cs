@@ -105,6 +105,40 @@ public class GradingDraftService : IGradingDraftService
         return ToResponse(grading);
     }
 
+    public async Task<GradingResponse?> ChangeDiscardReasonAsync(
+        Guid gradingId, DiscardGradingRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request.Reason == DiscardReason.Superseded)
+        {
+            throw new InvalidRequestException("Superseded is set automatically when another draft is approved; choose another reason.");
+        }
+
+        if (request.Note is { Length: > AiGrading.MaxDiscardNoteLength })
+        {
+            throw new InvalidRequestException($"The note can have at most {AiGrading.MaxDiscardNoteLength} characters.");
+        }
+
+        var grading = await _gradings.FindAsync(gradingId, cancellationToken);
+        if (grading is null)
+        {
+            return null;
+        }
+
+        if (grading.Status != GradingStatus.Discarded)
+        {
+            throw new InvalidRequestException("Only a discarded draft has a reason to change; discard it first.");
+        }
+
+        if (grading.DiscardReason == DiscardReason.Superseded)
+        {
+            throw new InvalidRequestException("This draft was set aside automatically when another draft was approved; its reason cannot be changed.");
+        }
+
+        grading.ChangeDiscardReason(request.Reason, request.Note);
+        await _gradings.SaveChangesAsync(cancellationToken);
+        return ToResponse(grading);
+    }
+
     internal static GradingResponse ToResponse(AiGrading g) => new()
     {
         Id = g.Id,
