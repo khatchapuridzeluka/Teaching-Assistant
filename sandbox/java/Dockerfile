@@ -28,20 +28,20 @@ RUN apt-get update \
 
 WORKDIR /download
 
-RUN curl -fsSL -o checkstyle.jar \
+RUN curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o checkstyle.jar \
       "https://github.com/checkstyle/checkstyle/releases/download/checkstyle-${CHECKSTYLE_VERSION}/checkstyle-${CHECKSTYLE_VERSION}-all.jar" \
  && echo "${CHECKSTYLE_SHA256}  checkstyle.jar" | sha256sum -c - \
  && mkdir -p /opt/checkstyle \
  && mv checkstyle.jar /opt/checkstyle/checkstyle.jar
 
-RUN curl -fsSL -o pmd.zip \
+RUN curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o pmd.zip \
       "https://github.com/pmd/pmd/releases/download/pmd_releases%2F${PMD_VERSION}/pmd-dist-${PMD_VERSION}-bin.zip" \
  && echo "${PMD_SHA256}  pmd.zip" | sha256sum -c - \
  && unzip -q pmd.zip \
  && mv "pmd-bin-${PMD_VERSION}" /opt/pmd \
  && rm pmd.zip
 
-RUN curl -fsSL -o spotbugs.tgz \
+RUN curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o spotbugs.tgz \
       "https://github.com/spotbugs/spotbugs/releases/download/${SPOTBUGS_VERSION}/spotbugs-${SPOTBUGS_VERSION}.tgz" \
  && echo "${SPOTBUGS_SHA256}  spotbugs.tgz" | sha256sum -c - \
  && tar -xzf spotbugs.tgz \
@@ -50,7 +50,7 @@ RUN curl -fsSL -o spotbugs.tgz \
 
 # The JUnit console runner with JUnit Jupiter in one jar: the tests generated for an assignment compile against it and
 # run with it.
-RUN curl -fsSL -o junit.jar \
+RUN curl -fsSL --retry 5 --retry-delay 10 --retry-all-errors -o junit.jar \
       "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/${JUNIT_VERSION}/junit-platform-console-standalone-${JUNIT_VERSION}.jar" \
  && echo "${JUNIT_SHA256}  junit.jar" | sha256sum -c - \
  && mkdir -p /opt/junit \
