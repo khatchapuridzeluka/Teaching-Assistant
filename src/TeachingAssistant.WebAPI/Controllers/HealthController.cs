@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace TeachingAssistant.WebAPI.Controllers;
@@ -11,6 +12,7 @@ public class HealthController : ControllerBase
     /// </summary>
     /// <response code="200">API is running</response>
     [HttpGet]
+    [AllowAnonymous]
     [Produces("text/plain")]
     public ActionResult<string> Get()
     {

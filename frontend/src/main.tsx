@@ -1,9 +1,11 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createBrowserRouter, RouterProvider } from "react-router";
 import "./index.css";
 import "./monaco";
+import { ApiError } from "./api/client";
+import { RequireSignIn } from "./components/RequireSignIn";
 import { AssignmentTitle, CourseName, type CrumbHandle, Layout } from "./components/Layout";
 import { courseSections, workspaceSections } from "./navigation";
 import { AssignmentPage } from "./pages/AssignmentPage";
@@ -20,20 +22,34 @@ import { RubricLegacyRedirect, RubricPolicyPage } from "./pages/RubricPolicyPage
 import { EvaluationPage } from "./pages/EvaluationPage";
 import { SystemPage } from "./pages/SystemPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SignInPage } from "./pages/SignInPage";
 import { StudentMistakesPage } from "./pages/StudentMistakesPage";
 import { StudentOverviewPage } from "./pages/StudentOverviewPage";
 import { StudentStrengthsPage } from "./pages/StudentStrengthsPage";
 import { StudentsPage } from "./pages/StudentsPage";
 
-const queryClient = new QueryClient({
+const onUnauthorized = (error: Error) => {
+  if (error instanceof ApiError && error.status === 401) {
+    void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+  }
+};
+
+const queryClient: QueryClient = new QueryClient({
+  queryCache: new QueryCache({ onError: onUnauthorized }),
+  mutationCache: new MutationCache({ onError: onUnauthorized }),
   defaultOptions: {
     queries: { staleTime: 60_000, refetchOnWindowFocus: false, retry: 1 },
   },
 });
 
 const router = createBrowserRouter([
+  { path: "/sign-in", element: <SignInPage /> },
   {
-    element: <Layout />,
+    element: (
+      <RequireSignIn>
+        <Layout />
+      </RequireSignIn>
+    ),
     handle: { crumbs: () => [{ label: "Home", to: "/" }] } satisfies CrumbHandle,
     children: [
       { path: "/", element: <HomePage /> },

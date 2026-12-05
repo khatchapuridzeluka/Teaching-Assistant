@@ -66,7 +66,7 @@ A change is done when all of these hold. Each item checks a rule stated elsewher
 
 ## Tech stack
 
-- **Web app**, runs locally (single user, no auth yet).
+- **Web app**, runs locally (single teacher): Google sign-in with a cookie session, allowed only for the emails in `Auth:AllowedEmails`; every endpoint needs it except `GET /health` and the sign-in routes (`AuthController`, `[AllowAnonymous]`).
 - **Backend:** C# / ASP.NET Core API on .NET 10 (the tool is .NET even though graded code is Java). Written and reviewed carefully by the teacher — all grading logic, agents and data live here.
 - **Frontend:** React + Vite + TypeScript, Tailwind CSS with the project's own components (no component library), `@monaco-editor/react` (code viewer with inline mistake marks), Recharts, TanStack Query, React Router. **Mostly AI-generated ("vibe-coded")** — so it must stay a thin client: no grading/business logic in the frontend, it only displays and edits what the API returns.
 - **API contract first:** endpoints and contracts defined in the backend, exposed via **Swashbuckle** (Swagger UI at `/swagger`, spec at `/swagger/v1/swagger.json`; not Microsoft.AspNetCore.OpenApi); TypeScript types are generated from it.

@@ -1,3 +1,10 @@
+using System.Net.Http.Headers;
+using System.Security.Claims;
+using System.Text.Json;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
 using System.Text.Json.Serialization;
 using Anthropic;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +25,7 @@ using TeachingAssistant.Infrastructure.Jobs;
 using TeachingAssistant.Infrastructure.LanguageModel;
 using TeachingAssistant.Infrastructure.Persistence;
 using TeachingAssistant.Infrastructure.Storage;
+using TeachingAssistant.WebAPI.Authentication;
 using TeachingAssistant.WebAPI.ExceptionHandling;
 using TeachingAssistant.WebAPI.Jobs;
 
@@ -31,6 +39,7 @@ public static class ServiceCollectionExtensions
             .AddJsonOptions(options => options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
         services.AddSerilogLogging(configuration);
         services.AddErrorHandling();
+        services.AddTeacherAuthentication(configuration);
         services.AddSwagger();
         services.AddApplicationServices();
         services.AddLanguageModel(configuration);
@@ -39,6 +48,103 @@ public static class ServiceCollectionExtensions
         services.AddSandbox(configuration);
         services.AddPersistence(configuration);
         services.AddJobs(configuration);
+
+        return services;
+    }
+
+    public static IServiceCollection AddTeacherAuthentication(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.Configure<TeacherAccessOptions>(configuration.GetSection(TeacherAccessOptions.SectionName));
+
+        var dataProtection = services.AddDataProtection();
+        var keysFolder = configuration["DataProtection:KeysFolder"];
+        if (!string.IsNullOrWhiteSpace(keysFolder))
+        {
+            dataProtection.PersistKeysToFileSystem(new DirectoryInfo(keysFolder));
+        }
+
+        var authentication = services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+            .AddCookie(options =>
+            {
+                options.Cookie.Name = TeacherAuthentication.SessionCookieName;
+                options.Cookie.HttpOnly = true;
+                options.Cookie.SameSite = SameSiteMode.Lax;
+                options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+                options.ExpireTimeSpan = TimeSpan.FromDays(7);
+                options.SlidingExpiration = true;
+                options.Events.OnRedirectToLogin = context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRedirectToAccessDenied = context =>
+                {
+                    context.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                };
+                options.Events.OnValidatePrincipal = async context =>
+                {
+                    var access = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<TeacherAccessOptions>>().CurrentValue;
+                    if (!access.IsAllowed(context.Principal))
+                    {
+                        context.RejectPrincipal();
+                        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+                    }
+                };
+            });
+
+        if (configuration["Google:ClientId"] is { Length: > 0 } clientId
+            && configuration["Google:ClientSecret"] is { Length: > 0 } clientSecret)
+        {
+            authentication.AddOAuth(TeacherAuthentication.GoogleScheme, options =>
+            {
+                options.ClientId = clientId;
+                options.ClientSecret = clientSecret;
+                options.CallbackPath = TeacherAuthentication.CallbackPath;
+                options.AuthorizationEndpoint = "https://accounts.google.com/o/oauth2/v2/auth";
+                options.TokenEndpoint = "https://oauth2.googleapis.com/token";
+                options.UserInformationEndpoint = "https://openidconnect.googleapis.com/v1/userinfo";
+                options.UsePkce = true;
+                options.SaveTokens = false;
+                options.Scope.Add("openid");
+                options.Scope.Add("email");
+                options.Scope.Add("profile");
+                options.ClaimActions.MapJsonKey(ClaimTypes.NameIdentifier, "sub");
+                options.ClaimActions.MapJsonKey(ClaimTypes.Email, "email");
+                options.ClaimActions.MapJsonKey(TeacherAuthentication.EmailVerifiedClaim, "email_verified");
+                options.ClaimActions.MapJsonKey(ClaimTypes.Name, "name");
+                options.ClaimActions.MapJsonKey(TeacherAuthentication.PictureClaim, "picture");
+                options.Events.OnCreatingTicket = async context =>
+                {
+                    using var request = new HttpRequestMessage(HttpMethod.Get, context.Options.UserInformationEndpoint);
+                    request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", context.AccessToken);
+                    using var response = await context.Backchannel.SendAsync(request, context.HttpContext.RequestAborted);
+                    response.EnsureSuccessStatusCode();
+                    using var user = JsonDocument.Parse(await response.Content.ReadAsStringAsync(context.HttpContext.RequestAborted));
+                    context.RunClaimActions(user.RootElement);
+                };
+                options.Events.OnTicketReceived = context =>
+                {
+                    var access = context.HttpContext.RequestServices.GetRequiredService<IOptionsMonitor<TeacherAccessOptions>>().CurrentValue;
+                    if (!access.IsAllowed(context.Principal))
+                    {
+                        context.Response.Redirect($"{TeacherAuthentication.SignInPage}?error=not-allowed");
+                        context.HandleResponse();
+                    }
+
+                    return Task.CompletedTask;
+                };
+                options.Events.OnRemoteFailure = context =>
+                {
+                    context.Response.Redirect($"{TeacherAuthentication.SignInPage}?error=failed");
+                    context.HandleResponse();
+                    return Task.CompletedTask;
+                };
+            });
+        }
+
+        services.AddAuthorizationBuilder()
+            .SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 
         return services;
     }

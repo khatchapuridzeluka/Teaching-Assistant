@@ -10,7 +10,8 @@ var builder = WebApplication.CreateBuilder(args.Where(arg => arg != MigrateSwitc
 builder.Services.AddServices(builder.Configuration);
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto
+                               | ForwardedHeaders.XForwardedHost | ForwardedHeaders.XForwardedPrefix;
     options.KnownIPNetworks.Clear();
     options.KnownProxies.Clear();
 });
@@ -44,6 +45,9 @@ if (app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 

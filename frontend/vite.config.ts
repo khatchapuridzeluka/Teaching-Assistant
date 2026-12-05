@@ -13,6 +13,12 @@ export default defineConfig({
         target: process.env.API_URL ?? "http://localhost:5288",
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
+        configure: (proxy) => {
+          proxy.on("proxyReq", (proxyReq, req) => {
+            proxyReq.setHeader("X-Forwarded-Host", req.headers.host ?? "localhost:5173");
+            proxyReq.setHeader("X-Forwarded-Prefix", "/api");
+          });
+        },
       },
     },
   },

@@ -4,10 +4,16 @@ Every endpoint of the API with a one-line description. The source of truth is th
 from the controllers' XML comments: run the API locally and open Swagger UI at `/swagger`. The
 [README](../README.md#api) groups the endpoints by area.
 
+Every endpoint needs a signed-in teacher (the `ta_session` cookie) and answers 401 without one, except `GET /health`,
+`GET /auth/login`, `POST /auth/logout` and Google's sign-in callback (`/auth/signin-google`, handled by ASP.NET).
+
 | Method | Endpoint | Description |
 |---|---|---|
 | `GET` | `/health` | API liveness check |
 | `GET` | `/health/model` | Sends a test prompt to Claude; returns model, latency and reply |
+| `GET` | `/auth/login` | Sends the browser to Google sign-in, then back to `returnUrl` (anonymous) |
+| `GET` | `/auth/me` | The signed-in teacher's email, name and picture; 401 when not signed in |
+| `POST` | `/auth/logout` | Signs out by deleting the session cookie |
 | `GET` | `/auth/google/status` | Google connection state: `NotConfigured`, `NotConnected`, `Connected` or `ReconnectRequired` |
 | `POST` | `/auth/google/connect` | Returns Google's consent page URL for the browser to open |
 | `GET` | `/auth/google/callback` | Google redirects here after consent; stores the authorization and redirects to Settings |

@@ -733,6 +733,17 @@ export const useStoredFileBlob = (fileId: string) =>
     staleTime: Infinity,
   });
 
+export const useCurrentUser = () =>
+  useQuery({ queryKey: ["auth", "me"], queryFn: () => unwrap(api.GET("/auth/me")), retry: false });
+
+export const useSignOut = () =>
+  useMutation({
+    mutationFn: () => unwrap(api.POST("/auth/logout")),
+    onSuccess: () => {
+      window.location.assign("/sign-in");
+    },
+  });
+
 export const useGoogleStatus = () =>
   useQuery({ queryKey: ["google-status"], queryFn: () => unwrap(api.GET("/auth/google/status")) });
 

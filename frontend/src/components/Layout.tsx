@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useMatch, useMatches, useNavigate } from "react-router";
-import { Check, ChevronRight, ChevronsUpDown, House, Lock, Menu as MenuIcon, Search, Settings, Sparkles, X } from "lucide-react";
-import { useApiHealth, useAssignments, useCourses, useGoogleStatus, useJobOverview, useReviewQueue } from "../api/hooks";
+import { Check, ChevronRight, ChevronsUpDown, House, Lock, LogOut, Menu as MenuIcon, Search, Settings, Sparkles, X } from "lucide-react";
+import { useApiHealth, useAssignments, useCourses, useCurrentUser, useGoogleStatus, useJobOverview, useReviewQueue, useSignOut } from "../api/hooks";
 import { formatDay } from "../format";
 import { courseCode, coursePath, courseSections, workspaceSections } from "../navigation";
 import { courseTone } from "../theme";
@@ -226,6 +226,7 @@ function Sidebar({
           <Settings className="h-4 w-4 shrink-0" />
           <span className="flex-1 truncate">Settings</span>
         </NavLink>
+        <SignedInUser />
       </div>
       <div className="mx-2 mb-2 flex items-start gap-2 rounded-lg bg-paper px-3 py-2.5 text-[11px] leading-snug text-ink-muted">
         <Lock className="mt-px h-3.5 w-3.5 shrink-0 text-ink-faint" />
@@ -234,6 +235,28 @@ function Sidebar({
         </span>
       </div>
     </aside>
+  );
+}
+
+function SignedInUser() {
+  const user = useCurrentUser();
+  const signOut = useSignOut();
+
+  if (!user.data) {
+    return null;
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => signOut.mutate()}
+      disabled={signOut.isPending}
+      title={`Signed in as ${user.data.email} · click to sign out`}
+      className={`${sideLinkClass(false)} w-full text-left`}
+    >
+      <LogOut className="h-4 w-4 shrink-0" />
+      <span className="flex-1 truncate">{signOut.isPending ? "Signing out…" : "Sign out"}</span>
+    </button>
   );
 }
 

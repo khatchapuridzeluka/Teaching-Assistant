@@ -2,7 +2,9 @@
 	encode zstd gzip
 
 	handle_path /api/* {
-		reverse_proxy {$API_UPSTREAM:app:8080}
+		reverse_proxy {$API_UPSTREAM:app:8080} {
+			header_up X-Forwarded-Prefix /api
+		}
 	}
 
 	handle {

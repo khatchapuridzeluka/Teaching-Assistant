@@ -15,6 +15,7 @@ export type Gradebook = components["schemas"]["GradebookResponse"];
 export type GradebookColumn = components["schemas"]["GradebookColumn"];
 export type StudentAssignmentColumn = components["schemas"]["StudentAssignmentColumn"];
 export type GoogleStatus = components["schemas"]["GoogleConnectionStatus"];
+export type CurrentUser = components["schemas"]["CurrentUserResponse"];
 export type ModelHealth = components["schemas"]["ModelHealthResponse"];
 export type StoredSubmission = components["schemas"]["StoredSubmissionResponse"];
 export type StoredVersion = components["schemas"]["StoredVersionResponse"];
@@ -93,6 +94,8 @@ export type MistakeCategory = components["schemas"]["MistakeCategory"];
 export type ExtractionSummary = components["schemas"]["ExtractionSummary"];
 export type StoredInstructions = components["schemas"]["StoredInstructionsResponse"];
 export type InstructionsFile = components["schemas"]["InstructionsFileResponse"];
+
+export const signInUrl = (returnUrl: string) => `/api/auth/login?returnUrl=${encodeURIComponent(returnUrl)}`;
 
 export const studentPhotoUrl = (userId: string) => `/api/students/${encodeURIComponent(userId)}/photo`;
 
