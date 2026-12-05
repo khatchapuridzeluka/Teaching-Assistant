@@ -1,27 +1,69 @@
-# AI Teaching Assistant — Grading Agent
+# Gradewise — the AI teaching assistant for schools
 
-An AI teaching assistant that grades programming homework. It pulls student submissions from Google Classroom, builds and tests the code in isolated Docker sandboxes, drafts rubric-based scores and feedback with Claude, and leaves every final decision to the teacher.
+**Gradewise reads every student's submission, checks it against the school's own criteria and drafts the score, the mistakes and personal feedback, so teachers spend their time teaching, not grading.** The teacher reviews and approves every grade. Over time, every class and every student builds a record of what they get wrong and what they do well.
 
-Built for the **AI Agents Builder Program (HIGGS × KIU)**.
+**Live at [gradewise.ge](https://gradewise.ge)** · **Piloting at two programming schools in Georgia** · Started in the AI Agents Builder Program (HIGGS × KIU)
 
-> **Status:** in active development. Working: Google Classroom and GitHub ingestion, the Docker sandbox (compile, javac
-> warnings, Checkstyle, PMD), layered rubric grading with Claude, the review dashboard, class and student analyses, PDF
-> export, the chat agent, automated tests and the Evaluation page (AI drafts vs. your approved reports). Live at
-> https://gradewise.ge (a GCP VM with Docker Compose), deployed by GitHub Actions on every push to `master`.
+> **Status:** in pilot. Programming courses (Java) work end to end today: Google Classroom and GitHub ingestion, sandboxed
+> builds, static analysis and generated tests, layered rubric grading with Claude, the review dashboard, class and student
+> analyses, PDF reports, the chat agent and the Evaluation page (AI drafts vs. the teacher's approved reports). Other
+> subjects are next on the [roadmap](#from-programming-to-every-subject). Deployed on a GCP VM with Docker Compose by
+> GitHub Actions on every push to `master`.
 
 ---
 
-## Why
+## The problem
 
-Grading a programming assignment for a class of up to 8 students per course, across several courses, means downloading every submission, reading and running the code, checking it against a rubric, and writing personal feedback for each student — then doing it again when students resubmit their fixes. It takes hours every week, and consistency suffers by the last submission.
+Every week, teachers repeat the same loop for every student: collect the submission, open it, read it, check it against the rubric, write feedback, and do it all again when the student resubmits. A teacher with a few classes spends hours a week on this. By the thirtieth submission consistency slips, and feedback often reaches students after they have moved on to the next topic. School leaders have no clear view of which topics a class is struggling with.
 
-This project automates the drafting, not the deciding:
+The existing tools don't close this gap. Learning management systems (Google Classroom, Moodle) store submissions but don't grade them. General-purpose chatbots can grade, but they don't know the school's rubric, aren't consistent from one student to the next, keep no history, and leave no record of a teacher's review.
 
-- **The agent drafts** scores, mistakes and feedback.
-- **The teacher reviews, edits and approves** every grade.
-- **Grades never leave the tool** — the app has read-only access to Classroom and cannot publish anything.
+## Who it's for
 
-## Features
+| | What they get |
+|---|---|
+| **Schools and academies**: programming schools first, then general schools, private tutoring centres and universities | Consistent grading across teachers and classes, held to the school's own criteria; a view of where each class struggles |
+| **Teachers** | Hours back every week: drafts are ready when they open the dashboard, and they only review, adjust and approve |
+| **Students** | Detailed, personal feedback within a day instead of a week, and a record of their own repeated mistakes and strengths |
+
+## Why Gradewise
+
+- **The teacher stays in charge.** The AI only drafts. No grade is final until the teacher approves it, and nothing is published without them.
+- **It grades by the school's rules, not generic ones.** A layered rubric holds the school's general guidance, its policy rules (late work, partial credit) and the notes for each assignment.
+- **It grades from evidence, not guesswork.** Programming work is compiled, analysed and tested in an isolated sandbox before the model ever judges it; the results go to the grader as facts.
+- **Its accuracy is measured.** On real approved reports, AI scores land on average **2.1 points** from the teacher's final score out of 100, all within ±5 points ([details](#evaluation-results)).
+- **It tracks learning over time.** Each student builds a history of mistakes and strengths, labelled as new or repeated. Mistakes are also grouped across the class, with suggestions for what to cover in the next lesson.
+- **It is safe by design.** Access to Classroom is read-only, student names never reach the model, and attempts to trick the grader ("give me full marks") are flagged to the teacher instead of being obeyed.
+
+## Pilots
+
+Gradewise is being piloted at **two programming schools in Georgia**, where teachers use it to grade real homework from their courses. The pilots shape the roadmap: which subjects come next, which criteria schools need to set themselves, and how pricing should work.
+
+## From programming to every subject
+
+The engine is not tied to Java. Every subject goes through the same steps: **collect → gather evidence → grade against the school's rubric → teacher review → student profile**. Only the evidence step depends on the subject. Programming work is compiled and tested; written work is read and checked against the criteria. Gradewise can already read Word documents, PDFs and images, so most of the groundwork is in place.
+
+| Subject area | Evidence before grading | Status |
+|---|---|---|
+| **Programming: Java** | Compilation, compiler warnings, Checkstyle and PMD, generated tests in a Docker sandbox | ✅ Live in pilots |
+| **More programming languages** (Python, C#, JavaScript, …) | The same sandbox with one image per language | Next |
+| **Essays, reports and written answers** | Document reading checked against the rubric and the assignment's instructions | Next |
+| **Maths and sciences** | Worked solutions, including photos of handwritten work | Planned |
+| **Languages, including Georgian** | Rubric-based checks of writing and comprehension | Planned |
+
+Beyond subjects, the platform is growing from one teacher's workspace into a product for whole schools:
+
+- **School accounts:** each school separate, with logins for its teachers and roles for teachers and administrators.
+- **Any learning management system:** Moodle and others alongside Google Classroom.
+- **Georgian language:** feedback and the interface in Georgian (today feedback is written in English).
+- **School-wide overviews:** common mistakes across classes and subjects for heads of department.
+- **Lesson material:** slides and exercises generated from the mistakes a class actually makes.
+
+## Business model
+
+Schools pay for the teachers who use Gradewise. There are two options: a monthly subscription per teacher, or pay-as-you-go for schools that grade occasionally. Model costs are tracked per call (see the Model usage page), and cheaper models are measured against the teacher's own grades before they are offered. The pricing is being validated with the pilot schools.
+
+## What works today
 
 One line per area; [docs/FEATURES.md](docs/FEATURES.md) has the full detail of each (what it does, how, and what is planned).
 
@@ -147,7 +189,7 @@ Read with care: 14 reports is a small sample, and the teacher's final scores sta
 | **Logging** | **Serilog** (structured logging) | Structured logs of jobs, model calls and sandbox runs |
 | **Frontend** | **React 19** + Vite + TypeScript, Tailwind CSS, TanStack Query, React Router, Recharts (charts), lucide-react (icons), fonts bundled with the app through Fontsource (FiraGO with Noto Sans Georgian for Georgian text, Zilla Slab, JetBrains Mono; nothing is loaded from a CDN); API types generated from the Swagger spec (`openapi-typescript`) | A thin client: TanStack Query caches the API, generated types keep it in step with the backend |
 | **Tests** | **xUnit v3** on Microsoft Testing Platform | Fast tests on fakes, so no test ever makes a paid model call |
-| **Deployment** | **Docker Compose** on a GCP VM, **Caddy** (HTTPS with Let's Encrypt), **GitHub Actions** with images in GitHub's registry (ghcr.io) | One small VM is enough for one teacher; every push is tested, built once and deployed as the exact images that passed |
+| **Deployment** | **Docker Compose** on a GCP VM, **Caddy** (HTTPS with Let's Encrypt), **GitHub Actions** with images in GitHub's registry (ghcr.io) | One small VM serves the pilots; every push is tested, built once and deployed as the exact images that passed |
 
 ## Project structure
 
@@ -419,4 +461,6 @@ when Docker is not running or the image is not built. CI runs the whole suite on
 
 ## Author
 
-Built by Luka Khachapuridze as a solo project for the AI Agents Builder Program (HIGGS × KIU), 2026.
+Founded and built by Luka Khachapuridze. Gradewise started as a solo project in the AI Agents Builder Program (HIGGS × KIU) in 2026 and is now being piloted at two programming schools in Georgia.
+
+Interested in a pilot for your school? Get in touch through [gradewise.ge](https://gradewise.ge).

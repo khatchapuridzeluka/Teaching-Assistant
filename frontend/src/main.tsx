@@ -29,8 +29,10 @@ import { StudentStrengthsPage } from "./pages/StudentStrengthsPage";
 import { StudentsPage } from "./pages/StudentsPage";
 
 const onUnauthorized = (error: Error) => {
-  if (error instanceof ApiError && error.status === 401) {
-    void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+  const wasSignedIn = queryClient.getQueryData(["auth", "me"]) !== undefined;
+  if (error instanceof ApiError && error.status === 401 && wasSignedIn) {
+    queryClient.removeQueries({ queryKey: ["auth", "me"], exact: true });
+    window.location.assign(`/sign-in?returnUrl=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   }
 };
 
