@@ -72,6 +72,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Lowercase the image name
+        id: image
+        run: echo "prefix=${IMAGE_PREFIX,,}" >> "$GITHUB_OUTPUT"
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -86,14 +90,36 @@ jobs:
           file: ${{ matrix.dockerfile }}
           push: true
           tags: |
-            ${{ env.IMAGE_PREFIX }}-${{ matrix.name }}:latest
-            ${{ env.IMAGE_PREFIX }}-${{ matrix.name }}:${{ github.sha }}
+            ${{ steps.image.outputs.prefix }}-${{ matrix.name }}:latest
+            ${{ steps.image.outputs.prefix }}-${{ matrix.name }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
+  deploy-target:
+    name: Check deploy target
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    outputs:
+      configured: ${{ steps.check.outputs.configured }}
+    steps:
+      - id: check
+        shell: bash
+        env:
+          VM_HOST: ${{ secrets.VM_HOST }}
+        run: |
+          if [ -n "$VM_HOST" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::The VM_HOST secret is not set in this repository, so the deploy is skipped."
+          fi
+
   deploy:
     name: Deploy to the VM
-    needs: images
+    needs: [images, deploy-target]
+    if: needs.deploy-target.outputs.configured == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: production
