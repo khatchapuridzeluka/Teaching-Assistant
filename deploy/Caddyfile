@@ -17,3 +17,9 @@
 		file_server
 	}
 }
+
+# D Group (a separate app on the same VM): its own stack has no public ports, so this Caddy gets the certificate for
+# its domain and passes everything to its web server, reachable as dgroup-web on the shared "edge" network.
+{$DGROUP_DOMAIN:dgroup.gradewise.ge} {
+	reverse_proxy dgroup-web:80
+}

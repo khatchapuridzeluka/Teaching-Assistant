@@ -30,6 +30,10 @@ services:
     image: ${IMAGE_PREFIX:-ghcr.io/khatchapuridzeluka/teaching-assistant}-frontend:${IMAGE_TAG:-latest}
     environment:
       SITE_ADDRESS: ${DOMAIN:?Set DOMAIN in deploy/.env}
+      DGROUP_DOMAIN: ${DGROUP_DOMAIN:-dgroup.gradewise.ge}
+    networks:
+      - default
+      - edge
     ports:
       - "80:80"
       - "443:443"
@@ -77,6 +81,11 @@ services:
       timeout: 5s
       retries: 12
     restart: unless-stopped
+
+# Shared with D Group's stack, whose web server this Caddy serves under DGROUP_DOMAIN.
+networks:
+  edge:
+    name: edge
 
 volumes:
   app-data:
