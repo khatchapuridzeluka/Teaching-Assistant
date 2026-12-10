@@ -10,9 +10,9 @@ public class AnthropicOptions
 
     public int ChatMaxTokens { get; set; } = 8192;
 
-    public string GradingModel { get; set; } = "claude-opus-5-5";
+    public string GradingModel { get; set; } = "claude-haiku-5-5";
 
     public int GradingMaxTokens { get; set; } = 64000;
 
-    public string AdapterModel { get; set; } = "claude-sonnet-5-5";
+    public string AdapterModel { get; set; } = "claude-haiku-5-5";
 }
